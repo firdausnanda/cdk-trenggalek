@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', config('settings.app_name'))</title>
     <meta name="author" content="Firdaus Nanda Christian">
+    <meta name="google-site-verification" content="tGUnEmU7_KC13ZyV8-xBMAxssMeOC5GTHc7j4gyWIDg" />
     @include('public.partials.seo')
     <meta name="theme-color" content="#0b2118">
 
