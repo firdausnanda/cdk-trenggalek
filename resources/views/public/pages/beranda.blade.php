@@ -114,7 +114,8 @@
                                 @if ($srcset = image_srcset($featured->featured_image)) srcset="{{ $srcset }}" sizes="(min-width: 1280px) 596px, (min-width: 1024px) calc(50vw - 44px), calc(100vw - 40px)" @endif
                                 alt="" loading="lazy"
                                 class="size-full object-cover">
-                            <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-forest-950 via-forest-950/40 to-transparent"></div>
+                            <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0"
+                                style="height: 5rem; background: linear-gradient(to top, #0b2118 0%, rgba(11, 33, 24, 0.5) 45%, rgba(11, 33, 24, 0) 100%);"></div>
                         </div>
 
                         <div class="z-10 -mt-6 px-5 pb-5 sm:px-6 sm:pb-6">
