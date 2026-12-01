@@ -106,28 +106,37 @@
                 @php
                     $featured = $posts->first();
                 @endphp
-                <div class="mt-12 grid gap-6 lg:grid-cols-12">
+                <div class="mt-12 grid items-start gap-6 lg:grid-cols-12">
                     <article data-reveal
-                        class="group relative isolate flex min-h-[26rem] flex-col justify-end overflow-hidden rounded-[2rem] bg-forest-950 p-7 text-white sm:p-10 lg:col-span-7 lg:min-h-[34rem]">
-                        <img src="{{ $featured->featured_image ?? $placeholder }}"
-                            @if ($srcset = image_srcset($featured->featured_image)) srcset="{{ $srcset }}" sizes="(min-width: 1024px) 58vw, 100vw" @endif
-                            alt="" loading="lazy"
-                            class="absolute inset-0 -z-10 size-full object-cover opacity-80 transition duration-700 ease-soft group-hover:scale-105">
-                        <div class="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950 via-forest-950/60 to-transparent"></div>
+                        class="group relative flex flex-col overflow-hidden rounded-[2rem] bg-forest-950 text-white lg:col-span-6">
+                        <div class="relative aspect-video shrink-0 overflow-hidden">
+                            <img src="{{ $featured->featured_image ?? $placeholder }}"
+                                @if ($srcset = image_srcset($featured->featured_image)) srcset="{{ $srcset }}" sizes="(min-width: 1280px) 596px, (min-width: 1024px) calc(50vw - 44px), calc(100vw - 40px)" @endif
+                                alt="" loading="lazy"
+                                class="size-full object-cover">
+                            <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-forest-950 via-forest-950/40 to-transparent"></div>
+                        </div>
 
-                        <span class="w-fit rounded-full bg-leaf px-3 py-1 text-xs font-semibold text-forest-950">{{ __('public.common.latest') }}</span>
-                        <time class="mt-4 text-sm text-white/70" datetime="{{ $featured->published_at?->toDateString() }}">
-                            {{ $featured->published_at?->translatedFormat('d F Y') }}
-                        </time>
-                        <h3 class="mt-2 max-w-2xl font-display text-3xl leading-tight text-balance sm:text-4xl">
-                            <a href="{{ route('berita.show', $featured->slug) }}" class="after:absolute after:inset-0">
-                                {{ $featured->title }}
-                            </a>
-                        </h3>
-                        <p class="mt-3 line-clamp-2 max-w-2xl text-white/75">{{ Str::limit(strip_tags($featured->excerpt), 180) }}</p>
+                        <div class="z-10 -mt-6 px-5 pb-5 sm:px-6 sm:pb-6">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <span class="rounded-full bg-leaf px-3 py-1 text-xs font-semibold text-forest-950">{{ __('public.common.latest') }}</span>
+                                <time class="text-sm text-white/70" datetime="{{ $featured->published_at?->toDateString() }}">
+                                    {{ $featured->published_at?->translatedFormat('d F Y') }}
+                                </time>
+                            </div>
+                            <h3 class="mt-3 line-clamp-2 font-display text-xl leading-snug sm:text-2xl">
+                                <a href="{{ route('berita.show', $featured->slug) }}" class="after:absolute after:inset-0">
+                                    {{ $featured->title }}
+                                </a>
+                            </h3>
+                            <p class="mt-2 line-clamp-2 text-sm leading-relaxed text-white/75">{{ Str::limit(strip_tags($featured->excerpt), 180) }}</p>
+                            <span class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-leaf" aria-hidden="true">
+                                {{ __('public.common.read') }} <i class="bi bi-arrow-right transition group-hover:translate-x-1"></i>
+                            </span>
+                        </div>
                     </article>
 
-                    <div class="flex flex-col gap-4 lg:col-span-5">
+                    <div class="flex flex-col gap-4 lg:col-span-6">
                         @foreach ($posts->skip(1) as $post)
                             <article data-reveal style="--reveal-delay: {{ $loop->iteration * 100 }}ms"
                                 class="group relative flex gap-5 rounded-3xl bg-cream p-4 transition duration-500 ease-soft hover:-translate-y-1 hover:shadow-xl hover:shadow-forest-950/10">
