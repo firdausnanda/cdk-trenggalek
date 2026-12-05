@@ -115,4 +115,51 @@ class OptimizePostImagesCommandTest extends TestCase
         $this->assertFileExists(public_path('uploads/posts/cover.jpg'));
         $this->assertSame('http://localhost/uploads/posts/missing.jpg', DB::table('posts')->where('id', $missingId)->value('featured_image'));
     }
+
+    #[Test]
+    public function it_limits_conversion_and_backup_to_requested_featured_filenames(): void
+    {
+        File::ensureDirectoryExists(public_path('uploads/posts'));
+        File::put(public_path('uploads/posts/priority.jpeg'), UploadedFile::fake()->image('priority.jpeg', 960, 960)->get());
+        File::put(public_path('uploads/posts/second.jpeg'), UploadedFile::fake()->image('second.jpeg', 720, 720)->get());
+        File::put(public_path('uploads/posts/other.jpeg'), UploadedFile::fake()->image('other.jpeg', 960, 960)->get());
+        $priority = 'https://example.test/uploads/posts/priority.jpeg';
+        $second = 'https://example.test/uploads/posts/second.jpeg';
+        $other = 'https://example.test/uploads/posts/other.jpeg';
+        $id = $this->createPost('<p>Priority</p>', $priority);
+        $secondId = $this->createPost('<p>Second</p>', $second);
+        $otherId = $this->createPost('<p>Other</p>', $other);
+        $options = ['--featured-file' => ['priority.jpeg', 'second.jpeg']];
+
+        $this->artisan('posts:optimize-images', $options + ['--dry-run' => true])->assertSuccessful();
+        $this->assertSame($priority, DB::table('posts')->where('id', $id)->value('featured_image'));
+        $this->assertSame($second, DB::table('posts')->where('id', $secondId)->value('featured_image'));
+        $this->assertDirectoryDoesNotExist(storage_path('backups'));
+
+        $this->artisan('posts:optimize-images', $options)->assertSuccessful();
+        $this->assertStringEndsWith('.webp', DB::table('posts')->where('id', $id)->value('featured_image'));
+        $this->assertStringEndsWith('.webp', DB::table('posts')->where('id', $secondId)->value('featured_image'));
+        $this->assertSame($other, DB::table('posts')->where('id', $otherId)->value('featured_image'));
+        $this->assertFileExists(public_path('uploads/posts/priority.jpeg'));
+        $backup = File::files(storage_path('backups'))[0]->getPathname();
+        $rows = json_decode(File::get($backup), true);
+        $this->assertSame([$id, $secondId], array_column($rows, 'id'));
+
+        $this->artisan('posts:optimize-images', $options)->expectsOutput('Nothing to optimize.')->assertSuccessful();
+        $this->artisan('posts:optimize-images', ['--restore' => $backup])->assertSuccessful();
+        $this->assertSame($priority, DB::table('posts')->where('id', $id)->value('featured_image'));
+        $this->assertSame($second, DB::table('posts')->where('id', $secondId)->value('featured_image'));
+        $this->assertSame($other, DB::table('posts')->where('id', $otherId)->value('featured_image'));
+    }
+
+    #[Test]
+    public function it_reports_failure_when_a_requested_featured_file_is_missing(): void
+    {
+        $url = 'https://example.test/uploads/posts/missing.jpeg';
+        $id = $this->createPost('<p>Missing</p>', $url);
+
+        $this->artisan('posts:optimize-images', ['--featured-file' => ['missing.jpeg']])->assertFailed();
+
+        $this->assertSame($url, DB::table('posts')->where('id', $id)->value('featured_image'));
+    }
 }

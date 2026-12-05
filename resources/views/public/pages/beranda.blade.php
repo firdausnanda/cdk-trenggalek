@@ -38,26 +38,32 @@
 @endphp
 
 @section('content')
-    {{-- Hero --}}
+    {{-- Keep first-viewport content visible without waiting for JS reveal or count-up animations. --}}
     <section x-data="parallax" @pointermove="move($event)"
         class="relative isolate flex min-h-[100svh] flex-col overflow-hidden bg-forest-950 text-white">
         <div class="absolute inset-0 -z-10 scale-[1.06] transition-transform duration-700 ease-out" :style="style">
-            <img src="{{ asset('images/background/bg.avif') }}" alt="" fetchpriority="high"
-                class="animate-kenburns size-full object-cover">
+            <picture class="block size-full">
+                <source media="(max-width: 639px) and (orientation: portrait)"
+                    srcset="{{ asset('images/background/bg-hero-v1-mobile-480.avif') }} 480w, {{ asset('images/background/bg-hero-v1-mobile-720.avif') }} 720w"
+                    sizes="120vw" width="720" height="1440">
+                <img src="{{ asset('images/background/bg-hero-v1-desktop-1440.avif') }}"
+                    srcset="{{ asset('images/background/bg-hero-v1-desktop-960.avif') }} 960w, {{ asset('images/background/bg-hero-v1-desktop-1440.avif') }} 1440w, {{ asset('images/background/bg-hero-v1-desktop-1920.avif') }} 1920w"
+                    sizes="(max-aspect-ratio: 4/3) 160vh, 120vw"
+                    alt="" fetchpriority="high" width="1920" height="1440"
+                    class="animate-kenburns size-full object-cover">
+            </picture>
         </div>
         <div class="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950 via-forest-950/50 to-forest-950/40"></div>
 
         <div class="mx-auto flex w-full max-w-7xl flex-1 flex-col px-5 pt-28 pb-6 sm:px-8 lg:pb-10">
             <div class="flex flex-1 flex-col justify-center py-10">
-                <h1 data-reveal
-                    class="max-w-4xl font-display text-[2.6rem] leading-[1.02] font-bold tracking-[-0.035em] text-balance sm:text-6xl lg:text-7xl xl:text-[5rem]">
+                <h1 class="max-w-4xl font-display text-[2.6rem] leading-[1.02] font-bold tracking-[-0.035em] text-balance sm:text-6xl lg:text-7xl xl:text-[5rem]">
                     {!! __('public.home.hero_title') !!}
                 </h1>
-                <p data-reveal style="--reveal-delay: 120ms"
-                    class="mt-6 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
+                <p class="mt-6 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
                     {{ __('public.home.hero_text') }}
                 </p>
-                <div data-reveal style="--reveal-delay: 200ms" class="mt-9 flex flex-wrap gap-3">
+                <div class="mt-9 flex flex-wrap gap-3">
                     <a href="#layanan" class="btn-primary group">
                         {{ __('public.home.hero_cta') }} <i aria-hidden="true" class="bi bi-arrow-down transition group-hover:translate-y-0.5"></i>
                     </a>
@@ -65,8 +71,7 @@
                 </div>
             </div>
 
-            <dl data-reveal style="--reveal-delay: 280ms"
-                class="grid grid-cols-2 border-t border-white/15 lg:grid-cols-4">
+            <dl class="grid grid-cols-2 border-t border-white/15 lg:grid-cols-4">
                 @foreach ($heroStats as $stat)
                     <div @class([
                         'flex flex-col py-5 sm:py-6 lg:px-8',
@@ -76,8 +81,7 @@
                         'border-l border-white/15 pl-5' => $loop->index % 2 === 1,
                     ])>
                         <dt class="mt-1 text-sm text-white/65">{{ $stat['label'] }}</dt>
-                        <dd class="order-first font-display text-3xl whitespace-nowrap tabular-nums sm:text-4xl" x-count="{{ $stat['value'] }}"
-                            @if ($stat['rupiah'] ?? false) data-format="rupiah" @endif>
+                        <dd class="order-first font-display text-3xl whitespace-nowrap tabular-nums sm:text-4xl">
                             {{ ($stat['rupiah'] ?? false) ? rupiah_singkat($stat['value']) : angka($stat['value']) }}
                         </dd>
                     </div>
@@ -142,7 +146,7 @@
                             <article data-reveal style="--reveal-delay: {{ $loop->iteration * 100 }}ms"
                                 class="group relative flex gap-5 rounded-3xl bg-cream p-4 transition duration-500 ease-soft hover:-translate-y-1 hover:shadow-xl hover:shadow-forest-950/10">
                                 <img src="{{ $post->featured_image ?? $placeholder }}"
-                                    @if ($srcset = image_srcset($post->featured_image)) srcset="{{ $srcset }}" sizes="8rem" @endif
+                                    @if ($srcset = image_srcset($post->featured_image)) srcset="{{ $srcset }}" sizes="(min-width: 640px) 128px, 112px" @endif
                                     alt="" loading="lazy" class="size-28 shrink-0 rounded-2xl object-cover sm:size-32">
                                 <div class="flex min-w-0 flex-col py-1">
                                     <time class="text-xs font-medium text-clay" datetime="{{ $post->published_at?->toDateString() }}">

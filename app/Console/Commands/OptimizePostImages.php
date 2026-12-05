@@ -18,6 +18,7 @@ class OptimizePostImages extends Command
     protected $signature = 'posts:optimize-images
                             {--dry-run : Only report what would change}
                             {--featured : Also convert local featured images to WebP with size variants}
+                            {--featured-file=* : Limit to these featured image basenames (implies --featured)}
                             {--restore= : Restore content and featured images from a backup file}';
 
     /**
@@ -42,7 +43,8 @@ class OptimizePostImages extends Command
         }
 
         $dryRun = (bool) $this->option('dry-run');
-        $withFeatured = (bool) $this->option('featured');
+        $featuredFiles = $this->option('featured-file');
+        $withFeatured = (bool) $this->option('featured') || $featuredFiles !== [];
 
         $posts = DB::table('posts')
             ->select('id', 'title', 'content', 'featured_image')
@@ -56,6 +58,14 @@ class OptimizePostImages extends Command
             })
             ->orderBy('id')
             ->get();
+
+        if ($featuredFiles !== []) {
+            $posts = $posts->filter(fn ($post) => in_array(
+                basename((string) parse_url((string) $post->featured_image, PHP_URL_PATH)),
+                $featuredFiles,
+                true
+            ))->values();
+        }
 
         if ($posts->isEmpty()) {
             $this->info('Nothing to optimize.');
@@ -71,6 +81,7 @@ class OptimizePostImages extends Command
         $rows = [];
         $totalBefore = 0;
         $totalAfter = 0;
+        $failedFeatured = 0;
 
         foreach ($posts as $post) {
             $before = strlen((string) $post->content);
@@ -101,6 +112,10 @@ class OptimizePostImages extends Command
                 DB::table('posts')->where('id', $post->id)->update($changes);
             }
 
+            if (in_array($featured, ['failed', 'missing file'], true)) {
+                $failedFeatured++;
+            }
+
             $after = strlen((string) ($changes['content'] ?? $post->content));
             $totalBefore += $before;
             $totalAfter += $after;
@@ -117,7 +132,7 @@ class OptimizePostImages extends Command
             $dryRun ? '?' : $this->kb($totalAfter)
         ));
 
-        return self::SUCCESS;
+        return $featuredFiles !== [] && $failedFeatured > 0 ? self::FAILURE : self::SUCCESS;
     }
 
     /**

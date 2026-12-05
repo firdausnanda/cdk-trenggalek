@@ -53,3 +53,80 @@ tanpa `--dry-run`, dan `OPTIMIZE TABLE posts;`.
 - File gambar lama (jpg asli gambar utama, gambar yang dihapus dari artikel) tidak dibersihkan
   otomatis.
 - Konversi `--featured` baru teruji lewat test otomatis; file gambar utama asli hanya ada di server.
+
+## Prioritas Lighthouse beranda — 5 Desember 2026
+
+Hero beranda sekarang menggunakan `<picture>` dengan crop tengah untuk ponsel portrait
+dan varian desktop. Resource tetap eager dengan `fetchpriority="high"`. Ukuran sumber
+memperhitungkan pembesaran animasi; file asli tidak ditimpa.
+
+| Varian | Dimensi | Ukuran | Pengurangan dari `bg.avif` 729.720 byte |
+| --- | --- | --- | --- |
+| Mobile 480 | 480 × 960 | 51.222 byte | 93,0% |
+| Mobile 720 | 720 × 1440 | 104.713 byte | 85,7% |
+| Desktop 960 | 960 × 720 | 68.333 byte | 90,6% |
+| Desktop 1440 | 1440 × 1080 | 147.456 byte | 79,8% |
+| Desktop 1920 | 1920 × 1440 | 245.778 byte | 66,3% |
+
+Browser memilih satu varian sesuai media, ukuran layar dan DPR; ukuran seluruh varian
+tidak dijumlahkan sebagai transfer halaman. Varian mobile berlaku untuk viewport portrait
+di bawah 640 CSS px. Crop dan detail sudah dibandingkan secara visual dengan sumber.
+Gambar asli masih digunakan halaman lain yang belum termasuk paket ini.
+
+File hasil sudah disertakan pada `public/images/background/bg-hero-v1-*.avif` sehingga
+production tidak memerlukan Python. Untuk membuat ulang pada mesin pengembangan:
+
+```bash
+python scripts/optimize-hero.py
+```
+
+Script memerlukan Pillow dengan dukungan AVIF. Saat mengubah isi sumber atau pengaturan
+kompresi pada rilis berikutnya, ubah versi nama output beserta referensinya di Blade agar
+browser/CDN tidak memakai aset versi lama.
+
+### Konversi dua JPEG lama di VPS
+
+Dua file berikut ada pada laporan production tetapi tidak tersedia di salinan lokal:
+`featured_image_6ac0806d812a3.jpeg` dan `featured_image_6ae773e402d36.jpeg`.
+Konversinya belum dijalankan pada server dari sesi ini. Opsi berulang `--featured-file`
+membatasi pemrosesan dan backup ke artikel yang memakai nama file tersebut, sekaligus
+mengaktifkan `--featured`. Pencocokan nama bersifat persis, bukan pola wildcard.
+
+Setelah memperbarui kode dan menyertakan semua aset hero, jalankan pemeriksaan:
+
+```bash
+docker compose exec app php artisan posts:optimize-images \
+  --featured-file=featured_image_6ac0806d812a3.jpeg \
+  --featured-file=featured_image_6ae773e402d36.jpeg \
+  --dry-run
+```
+
+Jalankan konversi dengan nama yang sama tanpa `--dry-run`:
+
+```bash
+docker compose exec app php artisan posts:optimize-images \
+  --featured-file=featured_image_6ac0806d812a3.jpeg \
+  --featured-file=featured_image_6ae773e402d36.jpeg
+docker compose exec app php artisan view:clear
+```
+
+Command membuat backup baris artikel di `storage/backups/posts-images-*.json`, menyimpan
+gambar sebagai WebP dengan varian 400/800 px sesuai alur yang sudah ada, dan memperbarui
+referensi gambar artikel. File JPEG asli tetap tersedia. `srcset` otomatis muncul melalui
+helper yang sudah dipakai template; `sizes` thumbnail beranda disesuaikan menjadi 112 px
+di mobile dan 128 px mulai breakpoint 640 px. Artikel lain tidak ikut diproses.
+
+Untuk pemilihan file eksplisit, status `missing file` atau `failed` menghasilkan exit code
+gagal. Jangan menganggap ringkasan jumlah artikel sebagai bukti semua gambar terkonversi;
+periksa kolom `Featured`. Pengulangan setelah berhasil menghasilkan `Nothing to optimize.`
+Ukuran akhir dua JPEG hanya dapat dilaporkan setelah konversi file aslinya di server.
+
+Pemulihan memakai lokasi backup yang dicetak command:
+
+```bash
+docker compose exec app php artisan posts:optimize-images --restore=storage/backups/NAMA_BACKUP.json
+```
+
+Sesudah rilis, pastikan request hero memilih `bg-hero-v1-*`, dua thumbnail memakai URL
+WebP/variannya, tidak ada 404, lalu ulangi Lighthouse pada profil baseline yang sama.
+Paket ini belum mengubah aturan cache Nginx maupun font ikon.
